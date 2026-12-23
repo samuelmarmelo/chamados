@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Atualização real num WordPress (.github/workflows/atualizacao.yml).
+set -euo pipefail
+cd "$WP"
+plugin=wp-content/plugins/chamados
+
+# A versão publicada, só que dizendo ser a 0.0.1, e sem leitura em cache.
+antiga() {
+  mkdir -p "$plugin" && cp -r /tmp/original/chamados/. "$plugin/"
+  sed -i -E "s/(\* Version: +)\S+/\10.0.1/; s/CHAMADOS_VERSAO = '[^']+'/CHAMADOS_VERSAO = '0.0.1'/" "$plugin/chamados.php"
+  wp plugin activate chamados --quiet
+  wp transient delete update_plugins --network --quiet || true
+  wp transient delete chamados_atualizador_release --network --quiet || true
+}
+versao() { sed -nE 's/^ \* Version: +(\S+)$/\1/p' "$plugin/chamados.php"; }
+confere() { [ "$2" = "$3" ] || { echo "FALHOU: $1 (esperado '$3', veio '$2')"; exit 1; }; echo "ok: $1"; }
+
+antiga
+confere 'a versão nova é oferecida' "$(wp plugin list --name=chamados --field=update_version)" "$VERSAO"
+
+# Oferta já guardada e plugin desativado: nada instala sem conferência.
+wp plugin list --name=chamados --field=update_version > /dev/null
+wp plugin deactivate chamados --quiet
+wp plugin update chamados || true
+confere 'plugin desativado: nada instalado' "$(versao)" 0.0.1
+
+antiga
+wp plugin list --name=chamados --field=update_version > /dev/null
+sed -i -E "s/'[0-9a-f]{64}'/'$(openssl rand -hex 32)'/" "$plugin/atualizacao/chaves.php"
+wp plugin update chamados > /tmp/recusa.txt 2>&1 || true
+cat /tmp/recusa.txt
+grep -q 'assinatura do pacote não confere' /tmp/recusa.txt || { echo 'FALHOU: recusa sem o motivo'; exit 1; }
+confere 'chave que não assinou: nada instalado' "$(versao)" 0.0.1
+
+antiga
+wp plugin update chamados
+confere 'atualização pelo botão' "$(versao)" "$VERSAO"
+diff -r /tmp/original/chamados "$plugin"
+echo 'ok: arquivos iguais aos da versão publicada'
+confere 'continua ativo' "$(wp plugin list --name=chamados --field=status)" active
+
+antiga
+wp eval-file "$GITHUB_WORKSPACE/tests/e2e/atualizacao-automatica.php" recente
+confere 'automática: publicada há menos de 48 h espera' "$(versao)" 0.0.1
+confere 'automática: e continua oferecida' "$(wp plugin list --name=chamados --field=update_version)" "$VERSAO"
+wp eval-file "$GITHUB_WORKSPACE/tests/e2e/atualizacao-automatica.php" antiga
+confere 'automática: publicada há mais de 48 h instala' "$(versao)" "$VERSAO"
+confere 'continua ativo depois da automática' "$(wp plugin list --name=chamados --field=status)" active
+if grep 'plugins/chamados' wp-content/debug.log 2>/dev/null; then echo 'FALHOU: erro do plugin no debug.log'; exit 1; fi
+echo 'ok: debug.log sem erro do plugin'

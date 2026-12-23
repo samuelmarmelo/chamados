@@ -1,0 +1,66 @@
+name: e2e
+
+# WordPress real com MySQL, Forminator e navegador: do envio do formulário ao
+# encerramento, primeiro sem WooCommerce e depois com ele.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fluxo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WP: /tmp/wp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: mysqli, gd, mbstring, intl
+          coverage: none
+          tools: wp-cli
+      - name: WordPress, Forminator e WooCommerce
+        run: |
+          sudo systemctl start mysql
+          mysql -uroot -proot -e 'CREATE DATABASE wp CHARACTER SET utf8mb4'
+          wp core download --path=$WP --locale=pt_BR --quiet
+          cd $WP
+          wp config create --dbname=wp --dbuser=root --dbpass=root --dbhost=127.0.0.1 --quiet
+          wp config set WP_DEBUG true --raw && wp config set WP_DEBUG_LOG true --raw && wp config set WP_DEBUG_DISPLAY false --raw
+          wp config set DISABLE_WP_CRON true --raw
+          echo "SENHA=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          wp core install --url=http://127.0.0.1:8080 --title='Site de Teste' --admin_user=admin --admin_password="$(openssl rand -hex 16)" --admin_email=admin@exemplo.com --skip-email --quiet
+          wp plugin install forminator --activate --quiet
+          wp plugin install woocommerce --quiet
+          cp -r "$GITHUB_WORKSPACE/chamados" wp-content/plugins/chamados
+          wp plugin activate chamados
+          wp eval-file "$GITHUB_WORKSPACE/tools/local/semente.php"
+      - name: Fluxo completo no navegador
+        run: |
+          (cd $WP && wp user update admin --user_pass="$SENHA" --skip-email --quiet)
+          (cd $WP && PHP_CLI_SERVER_WORKERS=4 nohup wp server --host=127.0.0.1 --port=8080 > /tmp/servidor.log 2>&1 &)
+          npm install --no-save --no-audit --no-fund playwright-core@1.56.1
+          node tests/e2e/fluxo.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: telas
+          path: |
+            tests/e2e/telas/
+            /tmp/wp/wp-content/debug.log
+          retention-days: 7

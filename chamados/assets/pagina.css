@@ -1,0 +1,138 @@
+/* Página "Acompanhar atendimento". A cor vem das configurações; o tema pode
+ * trocar --chamados-largura e --chamados-raio. */
+.chamados-pagina {
+	max-width: var(--chamados-largura, 800px);
+	margin: 0 auto;
+	padding: 32px 16px 64px;
+}
+
+.chamados-pagina h1 {
+	margin: 0 0 12px;
+	font-size: 1.75rem;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.chamados-pagina__protocolo {
+	white-space: nowrap;
+}
+
+.chamados-pagina p {
+	margin: 0 0 12px;
+	text-wrap: pretty;
+	overflow-wrap: anywhere;
+}
+
+.chamados-pagina__aviso {
+	padding: 12px 16px;
+	border: 1px solid #e5e5e5;
+	border-radius: var(--chamados-raio, 8px);
+}
+
+.chamados-pagina__aviso--ok {
+	background: #eef8ee;
+	color: #14521a;
+}
+
+.chamados-pagina__aviso--erro {
+	background: #fdeeee;
+	color: #8a1f17;
+}
+
+.chamados-pagina__conversa {
+	margin: 24px 0;
+	padding: 0;
+	list-style: none;
+}
+
+.chamados-pagina__conversa li {
+	margin: 0 0 12px;
+	padding: 14px 16px;
+	border-radius: var(--chamados-raio, 8px);
+	background: #f7f7f7;
+	color: #171717;
+}
+
+.chamados-pagina__conversa .e-da-equipe {
+	margin-left: clamp(0px, 6vw, 48px);
+	background: #eef2f7;
+}
+
+.chamados-pagina__conversa p:last-child {
+	margin-bottom: 0;
+}
+
+.chamados-pagina .chamados-pagina__autor {
+	margin-bottom: 4px;
+	color: #595959;
+	font-size: 0.875rem;
+}
+
+.chamados-pagina .chamados-fotos {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+.chamados-pagina .chamados-fotos img {
+	width: 96px;
+	height: 96px;
+	border-radius: 4px;
+	object-fit: cover;
+}
+
+.chamados-pagina form {
+	display: grid;
+	gap: 8px;
+	margin: 0 0 24px;
+}
+
+.chamados-pagina label {
+	margin-top: 8px;
+	font-weight: 700;
+}
+
+.chamados-pagina input[type="text"],
+.chamados-pagina input[type="email"],
+.chamados-pagina input[type="file"],
+.chamados-pagina textarea {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 12px;
+	border: 1px solid #767676;
+	border-radius: var(--chamados-raio, 8px);
+	background: #fff;
+	color: #171717;
+	font: inherit;
+	font-size: max(16px, 1rem);
+}
+
+.chamados-pagina button {
+	justify-self: start;
+	min-height: 44px;
+	margin-top: 8px;
+	padding: 10px 28px;
+	border: 0;
+	border-radius: var(--chamados-raio, 8px);
+	background: var(--chamados-cor);
+	color: var(--chamados-cor-texto);
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.chamados-pagina .chamados-pagina__sair button {
+	padding: 10px 0;
+	background: none;
+	color: inherit;
+	font-weight: 400;
+	text-decoration: underline;
+}
+
+.chamados-pagina :is(input, textarea, button, a):focus-visible {
+	outline: 3px solid #171717;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 2px #fff; /* o anel aparece também em tema escuro */
+}
