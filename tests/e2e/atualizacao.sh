@@ -17,6 +17,12 @@ add_filter( 'http_request_args', static function ( $args, $url ) {
 	}
 	return $args;
 }, 10, 2 );
+// Falha de conexão do runner aparece no log com o motivo.
+add_action( 'http_api_debug', static function ( $resposta, $contexto, $classe, $args, $url ) {
+	if ( is_wp_error( $resposta ) ) {
+		fwrite( STDERR, 'conexão falhou: ' . wp_parse_url( $url, PHP_URL_HOST ) . ': ' . $resposta->get_error_message() . "\n" );
+	}
+}, 10, 5 );
 PHP
 
 # A versão publicada, só que dizendo ser a 0.0.1, e sem leitura em cache.
@@ -26,6 +32,11 @@ antiga() {
   wp plugin activate chamados --quiet
   wp transient delete update_plugins --network --quiet || true
   wp transient delete chamados_atualizador_release --network --quiet || true
+  # O runner às vezes perde a conexão com a API: até 3 leituras, e a falha fica no log.
+  for _ in 1 2 3; do
+    wp eval 'exit( empty( chamados_atualizador_release( true )["ok"] ) ? 1 : 0 );' && break
+    sleep 5
+  done
 }
 versao() { sed -nE 's/^ \* Version: +(\S+)$/\1/p' "$plugin/chamados.php"; }
 confere() { [ "$2" = "$3" ] || { echo "FALHOU: $1 (esperado '$3', veio '$2')"; exit 1; }; echo "ok: $1"; }
