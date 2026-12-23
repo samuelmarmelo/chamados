@@ -51,6 +51,8 @@ jobs:
           echo "VERSAO=${tag#v}" >> "$GITHUB_ENV"
           (PHP_CLI_SERVER_WORKERS=4 nohup wp server --host=127.0.0.1 --port=8080 > /tmp/servidor.log 2>&1 &)
       - name: Recusa, atualização pelo botão e atualização automática
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: bash tests/e2e/atualizacao.sh
       - if: always()
         run: cat $WP/wp-content/debug.log || true

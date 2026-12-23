@@ -4,6 +4,21 @@ set -euo pipefail
 cd "$WP"
 plugin=wp-content/plugins/chamados
 
+# Os runners dividem o IP, e a leitura anônima da API tem 60 pedidos por hora.
+# Só no teste, só para a API: o pedido leva o token do job.
+echo 'leitura anônima da API neste runner:'
+curl -sI "https://api.github.com/repos/$REPO/releases/latest" | grep -iE '^(HTTP|x-ratelimit-remaining)' || true
+mkdir -p wp-content/mu-plugins
+cat > wp-content/mu-plugins/token-do-teste.php <<'PHP'
+<?php
+add_filter( 'http_request_args', static function ( $args, $url ) {
+	if ( 0 === strpos( $url, 'https://api.github.com/' ) ) {
+		$args['headers']['Authorization'] = 'Bearer ' . getenv( 'GITHUB_TOKEN' );
+	}
+	return $args;
+}, 10, 2 );
+PHP
+
 # A versão publicada, só que dizendo ser a 0.0.1, e sem leitura em cache.
 antiga() {
   mkdir -p "$plugin" && cp -r /tmp/original/chamados/. "$plugin/"
@@ -19,6 +34,7 @@ diff -r /tmp/fonte/chamados /tmp/original/chamados
 echo 'ok: pacote público igual ao código da tag'
 
 antiga
+wp eval 'echo "leitura da versão: ", wp_json_encode( array_intersect_key( chamados_atualizador_release(), array( "ok" => 1, "erro" => 1, "versao" => 1, "data" => 1 ) ) ), "\n";'
 confere 'a versão nova é oferecida' "$(wp plugin list --name=chamados --field=update_version)" "$VERSAO"
 
 # Oferta já guardada e plugin desativado: nada instala sem conferência.
