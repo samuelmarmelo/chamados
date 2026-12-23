@@ -176,7 +176,8 @@ async function principal() {
   const pasta = mkdtempSync(join(tmpdir(), 'chamados-release-'));
   const nomeZip = `${SLUG}-${tag}.zip`;
   const caminhoZip = join(pasta, nomeZip);
-  git(['archive', '--format=zip', `--prefix=${SLUG}/`, '-o', caminhoZip, 'HEAD:chamados']);
+  // Na subpasta o .gitattributes da raiz não vale: sem isto o Windows troca LF por CRLF.
+  git(['-c', 'core.autocrlf=false', '-c', 'core.eol=lf', 'archive', '--format=zip', `--prefix=${SLUG}/`, '-o', caminhoZip, 'HEAD:chamados']);
   const zip = readFileSync(caminhoZip);
   if (zip.length > LIMITE) falhar(`zip com ${zip.length} bytes passa do limite de ${LIMITE}`);
   if (zip.length < 1024) falhar('zip pequeno demais');

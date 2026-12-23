@@ -3,7 +3,7 @@
  * Plugin Name:       Chamados
  * Plugin URI:        https://github.com/samuelmarmelo/chamados
  * Description:       Transforma cada envio de um formulário do Forminator em atendimento com protocolo, conversa, prazo, e-mails, página do cliente e painel da equipe. Funciona com ou sem WooCommerce.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Samuel Neves
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const CHAMADOS_VERSAO = '1.1.0';
+const CHAMADOS_VERSAO = '1.1.1';
 
 define( 'CHAMADOS_ARQUIVO', __FILE__ );
 define( 'CHAMADOS_DIR', plugin_dir_path( __FILE__ ) );

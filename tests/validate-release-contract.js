@@ -83,6 +83,7 @@ function chamados_atualizador_chaves() {
     'CHAMADOS_VERSAO',
     "'tests', 'run.js'",
     '`--prefix=${SLUG}/`',
+    "'core.autocrlf=false'",
     'LIMITE = 5 * 1024 * 1024',
     'chavesConfiaveis(',
     'draft: true',
