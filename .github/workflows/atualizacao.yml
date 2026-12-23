@@ -39,7 +39,15 @@ jobs:
           wp core install --url=http://127.0.0.1:8080 --title='Site de Teste' --admin_user=admin --admin_password="$(openssl rand -hex 16)" --admin_email=admin@exemplo.com --skip-email --quiet
           tag=$(basename "$(curl -fsS -o /dev/null -w '%{redirect_url}' "https://github.com/$REPO/releases/latest")")
           curl -fsSL --retry 3 -o /tmp/chamados.zip "https://github.com/$REPO/releases/download/$tag/chamados-$tag.zip"
-          mkdir /tmp/original && unzip -q /tmp/chamados.zip -d /tmp/original
+          mkdir /tmp/original /tmp/fonte && unzip -q /tmp/chamados.zip -d /tmp/original
+          git -C "$GITHUB_WORKSPACE" fetch -q --depth 1 origin tag "$tag"
+          git -C "$GITHUB_WORKSPACE" archive "$tag" chamados | tar -x -C /tmp/fonte
+          # A versão publicada antes desta (a 1.1.0 foi a primeira com atualizador).
+          anterior=$(git -C "$GITHUB_WORKSPACE" ls-remote --tags origin 'v*' | sed 's#.*/##' | sort -V | grep -xB1 "$tag" | head -1)
+          if [ "$anterior" != "$tag" ]; then
+            curl -fsSL --retry 3 -o /tmp/anterior.zip "https://github.com/$REPO/releases/download/$anterior/chamados-$anterior.zip"
+            mkdir /tmp/anterior && unzip -q /tmp/anterior.zip -d /tmp/anterior
+          fi
           echo "VERSAO=${tag#v}" >> "$GITHUB_ENV"
           (PHP_CLI_SERVER_WORKERS=4 nohup wp server --host=127.0.0.1 --port=8080 > /tmp/servidor.log 2>&1 &)
       - name: Recusa, atualização pelo botão e atualização automática

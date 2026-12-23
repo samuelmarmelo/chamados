@@ -1,5 +1,10 @@
 # Mudanças
 
+## [1.1.1] - 2026-12-23
+
+- Arquivos do pacote idênticos aos do repositório: na 1.1.0 só o fim de linha era
+  outro. Nada muda no uso.
+
 ## [1.1.0] - 2026-12-23
 
 - Atualização automática pelas versões públicas do GitHub, com tamanho, SHA-256 e
